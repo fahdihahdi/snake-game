@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Змейка с неоном, глазами, магазином и музыкой</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #0e1117;
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #1a1f2b;
+      width: 100%;
+      padding: 18px 0;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 { margin: 0; color: #00ff88; font-size: 28px; }
+
+    #menu {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .panel {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 2;
+      margin-bottom: 10px;
+    }
+
+    select, button {
+      background: #1e2635;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      z-index: 2;
+    }
+
+    select:hover, button:hover { background: #27324a; }
+
+    canvas#game {
+      background: #000;
+      position: relative;
+      z-index: 2;
+      border: 2px solid #00ff88;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .stats {
+      margin-top: 12px;
+      font-size: 18px;
+      display: flex;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .stats span { margin: 0 8px; }
+
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+    }
+
+    /* --- Магазин --- */
+    #shop {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    #shop h2 {
+      color: #00ff88;
+      margin-bottom: 20px;
+    }
+
+    .skins {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .skin {
+      border: 2px solid #00ff88;
+      border-radius: 10px;
+      padding: 10px;
+      width: 120px;
+      text-align: center;
+      background: #1a1f2b;
+    }
+
+    .close-btn {
+      margin-top: 20px;
+      background: #ff0055;
+    }
+
+    .open-shop {
+      background: #00bfff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🐍 Змейка</h1>
+</header>
+
+<div id="menu">
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="panel">
+    <select id="mode">
+      <option value="classic">Классика</option>
+      <option value="noWalls">Без стен</option>
+    </select>
+
+    <select id="speed">
+      <option value="300">🐢 Медленно</option>
+      <option value="150" selected>🚶 Нормально</option>
+      <option value="75">🐇 Быстро</option>
+    </select>
+
+    <select id="bgSelect">
+      <option value="neon">🌈 Неон</option>
+      <option value="dark">🌌 Тёмный</option>
+      <option value="matrix">🟩 Матрица</option>
+      <option value="sunset">🌇 Закат</option>
+      <option value="cats">🐱 Кошка</option>
+      <option value="dogs">🐶 Собаки</option>
+      <option value="house">🏠 Дом</option>
+    </select>
+
+    <select id="sizeSelect">
+      <option value="300">Малое поле</option>
+      <option value="400" selected>Среднее поле</option>
+      <option value="600">Большое поле</option>
+    </select>
+
+    <button id="start">▶ Старт / ⏸ Стоп</button>
+    <button class="open-shop">🛍 Магазин</button>
+
+    <!-- 🎵 Новая кнопка выбора музыки -->
+    <select id="musicSelect">
+      <option value="none" selected>🔇 Без музыки</option>
+      <option value="lofi">🎶 Лоуфай</option>
+      <option value="retro">🎮 Ретро</option>
+      <option value="night">🌃 Ночь</option>
+    </select>
+  </div>
+
+  <canvas id="game" width="400" height="400"></canvas>
+
+  <div class="stats">
+    <span>💰 Монеты: <span id="coins">0</span></span>
+    <span>🍎 Счёт: <span id="score">0</span></span>
+    <span>🏆 Рекорд: <span id="best">0</span></span>
+  </div>
+</div>
+
+<!-- === Магазин === -->
+<div id="shop">
+  <h2>🛍 Магазин скинов</h2>
+  <div class="skins">
+    <div class="skin" data-color="lime" data-price="0">💚 Классика<br>0 монет</div>
+    <div class="skin" data-color="cyan" data-price="15">💎 Голубая<br>15 монет</div>
+    <div class="skin" data-color="gold" data-price="30">💛 Золотая<br>30 монет</div>
+    <div class="skin" data-color="red" data-price="25">❤️ Красная<br>25 монет</div>
+    <div class="skin" data-color="purple" data-price="40">💜 Фиолетовая<br>40 монет</div>
+  </div>
+  <button class="close-btn">Закрыть</button>
+</div>
+
+<script>
+  // ====== ФОН ======
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgSelect = document.getElementById('bgSelect');
+  let bgType = localStorage.getItem('bgType') || 'neon';
+  bgSelect.value = bgType;
+
+  const bgImages = {
+    cats: 'https://cdn2.thecatapi.com/images/MTY3ODIyMQ.jpg',
+    dogs: 'https://placedog.net/1600/900',
+    house: 'https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=1600&q=80'
+  };
+
+  function drawBackground() {
+    const ctx = bgCanvas.getContext('2d');
+    const w = bgCanvas.width = window.innerWidth;
+    const h = bgCanvas.height = window.innerHeight;
+    bgCanvas.style.backgroundImage = '';
+
+    if (bgImages[bgType]) {
+      bgCanvas.style.backgroundImage = `url(${bgImages[bgType]})`;
+    } else if (bgType === 'neon') {
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#00ff88');
+      grad.addColorStop(0.5, '#8800ff');
+      grad.addColorStop(1, '#ff2288');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    } else if (bgType === 'dark') {
+      ctx.fillStyle = '#0e1117';
+      ctx.fillRect(0, 0, w, h);
+    } else if (bgType === 'matrix') {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#00ff00';
+      for (let i = 0; i < 300; i++) {
+        ctx.fillRect(Math.random()*w, Math.random()*h, 2, 8);
+      }
+    } else if (bgType === 'sunset') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#ff9966');
+      grad.addColorStop(1, '#6600ff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
+  bgSelect.onchange = () => {
+    bgType = bgSelect.value;
+    localStorage.setItem('bgType', bgType);
+    drawBackground();
+  };
+  window.addEventListener('resize', drawBackground);
+  drawBackground();
+
+  // ====== ИГРА ======
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const sizeSelect = document.getElementById('sizeSelect');
+
+  let size = 20;
+  let grid = canvas.width / size;
+  let snake = [{x:5,y:10}], dir = {x:1,y:0}, food = {x:10,y:10};
+  let score = 0;
+  let coins = parseInt(localStorage.getItem('coins')||'0');
+  let best = parseInt(localStorage.getItem('best')||'0');
+  let skinColor = localStorage.getItem('skinColor') || 'lime';
+  let game = null, running = false;
+
+  const scoreEl = document.getElementById('score');
+  const coinsEl = document.getElementById('coins');
+  const bestEl = document.getElementById('best');
+  const startBtn = document.getElementById('start');
+
+  function resizeGame() {
+    const newSize = parseInt(sizeSelect.value);
+    canvas.width = newSize;
+    canvas.height = newSize;
+    localStorage.setItem('gameSize', newSize);
+    grid = newSize / size;
+    drawGame();
+  }
+
+  sizeSelect.onchange = resizeGame;
+  let savedSize = localStorage.getItem('gameSize');
+  if (savedSize) { sizeSelect.value = savedSize; resizeGame(); }
+
+  function drawGame(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle = 'red';
+    ctx.fillRect(food.x*size, food.y*size, size-2, size-2);
+
+    ctx.fillStyle = skinColor;
+    snake.forEach(s => ctx.fillRect(s.x*size, s.y*size, size-2, size-2));
+
+    // Чёрные глаза
+    const head = snake[0];
+    const eyeSize = size / 5;
+    ctx.fillStyle = 'black';
+    if (dir.x !== 0) {
+      ctx.fillRect(head.x*size + size/3, head.y*size + size/4, eyeSize, eyeSize);
+      ctx.fillRect(head.x*size + size/3, head.y*size + size - size/4 - eyeSize, eyeSize, eyeSize);
+    } else {
+      ctx.fillRect(head.x*size + size/4, head.y*size + size/3, eyeSize, eyeSize);
+      ctx.fillRect(head.x*size + size - size/4 - eyeSize, head.y*size + size/3, eyeSize, eyeSize);
+    }
+  }
+
+  function moveSnake(){
+    const head = {x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+    head.x = (head.x + grid) % grid;
+    head.y = (head.y + grid) % grid;
+    snake.unshift(head);
+
+    if(head.x===food.x && head.y===food.y){
+      food = {x:Math.floor(Math.random()*grid), y:Math.floor(Math.random()*grid)};
+      score++; coins++;
+      localStorage.setItem('coins', coins);
+    } else snake.pop();
+  }
+
+  function tick(){
+    moveSnake(); drawGame();
+    scoreEl.textContent = score; coinsEl.textContent = coins;
+  }
+
+  function startGame(){
+    if(running){ clearInterval(game); running=false; startBtn.textContent='▶ Старт'; return; }
+    clearInterval(game);
+    snake=[{x:5,y:10}]; dir={x:1,y:0}; score=0; food={x:10,y:10};
+    game=setInterval(tick,150);
+    running=true;
+    startBtn.textContent='⏸ Стоп';
+  }
+
+  window.addEventListener('keydown',e=>{
+    switch(e.key){
+      case 'ArrowUp': if(dir.y===0) dir={x:0,y:-1}; break;
+      case 'ArrowDown': if(dir.y===0) dir={x:0,y:1}; break;
+      case 'ArrowLeft': if(dir.x===0) dir={x:-1,y:0}; break;
+      case 'ArrowRight': if(dir.x===0) dir={x:1,y:0}; break;
+      case ' ': startGame(); break;
+    }
+  });
+  startBtn.onclick=startGame;
+
+  coinsEl.textContent = coins;
+  bestEl.textContent = best;
+  drawGame();
+
+  // === Магазин ===
+  const shop = document.getElementById('shop');
+  document.querySelector('.open-shop').onclick = ()=> shop.style.display='flex';
+  document.querySelector('.close-btn').onclick = ()=> shop.style.display='none';
+
+  document.querySelectorAll('.skin').forEach(btn=>{
+    btn.onclick = ()=>{
+      const color = btn.dataset.color;
+      const price = parseInt(btn.dataset.price);
+      if(localStorage.getItem('skin_'+color)){
+        skinColor=color;
+        localStorage.setItem('skinColor',color);
+        alert('Скин активирован!');
+        shop.style.display='none';
+        drawGame();
+      } else if(coins>=price){
+        coins-=price;
+        localStorage.setItem('coins',coins);
+        localStorage.setItem('skin_'+color,true);
+        skinColor=color;
+        localStorage.setItem('skinColor',color);
+        coinsEl.textContent=coins;
+        alert('Вы купили и применили новый скин!');
+        shop.style.display='none';
+        drawGame();
+      } else alert('Недостаточно монет!');
+    };
+  });
+
+  // === Музыка ===
+  const musicSelect = document.getElementById('musicSelect');
+  const musicMap = {
+    lofi: "https://cdn.pixabay.com/download/audio/2022/10/11/audio_7b70591f52.mp3?filename=chill-lofi-beat-124467.mp3",
+    retro: "https://cdn.pixabay.com/download/audio/2023/03/12/audio_476ff3b2e8.mp3?filename=retro-game-music-143130.mp3",
+    night: "https://cdn.pixabay.com/download/audio/2023/07/04/audio_508c31c57b.mp3?filename=night-jazz-146190.mp3"
+  };
+  let currentMusic = new Audio();
+  musicSelect.onchange = () => {
+    currentMusic.pause();
+    const value = musicSelect.value;
+    if(value !== "none"){
+      currentMusic = new Audio(musicMap[value]);
+      currentMusic.loop = true;
+      currentMusic.volume = 0.5;
+      currentMusic.play();
+    }
+  };
+</script>
+
+</body>
+</html>
